@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>候选人管理 - ATS系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif;background:#f5f7fa;color:#1d2129;font-size:13px;overflow:hidden;height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#d9d9d9;border-radius:3px}
+
+.app{display:flex;height:100vh}
+.sidebar{width:56px;background:#fff;border-right:1px solid #e8ecf0;display:flex;flex-direction:column;align-items:center;padding:10px 0;flex-shrink:0}
+.sidebar-logo{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2a9df4,#6bc5f8);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;margin-bottom:16px;cursor:pointer}
+.si{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#86909c;margin-bottom:2px;transition:all .15s}
+.si:hover{background:#f5f7fa;color:#4e5969}.si.active{background:#e8f4fd;color:#2a9df4}
+.si svg{width:20px;height:20px}
+.sidebar-spacer{flex:1}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:48px;background:#fff;border-bottom:1px solid #e8ecf0;display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-spacer{flex:1}
+.topbar-search{display:flex;height:32px;border:1px solid #e8ecf0;border-radius:6px;overflow:hidden;width:240px}
+.topbar-search input{flex:1;border:none;padding:0 10px;font-size:12px;outline:none;font-family:inherit}
+.topbar-search input::placeholder{color:#c0c4cc}
+.ts-btn{width:32px;display:flex;align-items:center;justify-content:center;border-left:1px solid #e8ecf0;cursor:pointer;color:#2a9df4}
+.tb{height:32px;padding:0 14px;border-radius:6px;background:#2a9df4;color:#fff;border:none;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.tb:hover{background:#1a8de0}
+.th{height:28px;padding:0 10px;border-radius:14px;background:#e8ffe8;color:#00b42a;border:none;font-size:11px;cursor:pointer;font-family:inherit}
+.ti{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#86909c}
+.ti:hover{background:#f5f7fa}
+.ta{width:30px;height:30px;border-radius:50%;background:#ffe4cc;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer}
+
+.bc{height:32px;background:#fff;border-bottom:1px solid #f0f2f5;display:flex;align-items:center;padding:0 16px;flex-shrink:0}
+.bc-tag{padding:2px 8px;border-radius:3px;background:#e8f4fd;color:#2a9df4;font-size:11px}
+.bc-tag::before{content:'• '}
+.bc-clr{margin-left:auto;font-size:11px;color:#86909c;cursor:pointer}
+
+.content{flex:1;display:flex;overflow:hidden}
+.lp{width:260px;background:#fff;border-right:1px solid #e8ecf0;padding:14px 12px;flex-shrink:0;overflow-y:auto}
+.lp-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:6px;border:1px solid #e8ecf0;background:#fff;cursor:pointer;font-size:12px;font-family:inherit;color:#1d2129;margin-bottom:10px;transition:border-color .15s}
+.lp-btn:hover{border-color:#2a9df4}
+.lp-icon{width:28px;height:28px;border-radius:6px;background:#e8f4fd;display:flex;align-items:center;justify-content:center;color:#2a9df4;flex-shrink:0}
+.lp-arrow{margin-left:auto;color:#c0c4cc}
+.lp-input{width:100%;height:32px;border:1px solid #e8ecf0;border-radius:6px;padding:0 10px;font-size:12px;font-family:inherit;outline:none;margin-bottom:10px}
+.lp-input:focus{border-color:#2a9df4}
+.lp-input::placeholder{color:#c0c4cc}
+.lp-row{display:flex;gap:6px;margin-bottom:10px}
+.lp-row .lp-input{margin-bottom:0}
+.lp-fb{width:32px;height:32px;border-radius:6px;border:none;background:#2a9df4;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lp-sb{width:32px;height:32px;border-radius:6px;border:1px solid #e8ecf0;background:#fff;color:#86909c;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lp-st{font-size:12px;color:#86909c;padding:8px 4px}
+
+.right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.pipeline{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e8ecf0;height:52px;padding:0 16px;flex-shrink:0;overflow-x:auto;gap:0}
+.pt{display:flex;flex-direction:column;align-items:center;padding:6px 14px;cursor:pointer;position:relative;white-space:nowrap;min-width:60px}
+.pt-n{font-size:16px;font-weight:600;color:#1d2129}
+.pt-l{font-size:10px;color:#86909c;margin-top:1px}
+.pt.active .pt-n{color:#2a9df4}.pt.active .pt-l{color:#2a9df4}
+.pt.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:32px;height:2px;background:#2a9df4;border-radius:1px}
+.pt:hover .pt-n{color:#2a9df4}
+.pd{width:1px;height:20px;background:#e8ecf0;transform:rotate(18deg);flex-shrink:0;margin:0 2px}
+.pa{width:24px;height:24px;border-radius:50%;border:1px solid #e8ecf0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#86909c;flex-shrink:0;margin-left:4px}
+
+.rs{flex:1;overflow-y:auto;padding:14px 16px}
+.sr{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.sb{display:flex;align-items:center;gap:3px;padding:4px 10px;border-radius:4px;border:1px solid #e8ecf0;background:#fff;font-size:11px;color:#4e5969;cursor:pointer;font-family:inherit}
+
+.ab{display:flex;align-items:center;gap:0;margin-bottom:12px;flex-wrap:wrap}
+.ab-b{padding:5px 14px;font-size:12px;cursor:pointer;font-family:inherit;background:none;border:none;color:#4e5969;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.ab-b:hover{color:#2a9df4}.ab-b.active{color:#2a9df4;border-bottom-color:#2a9df4;font-weight:500}
+
+.stats{display:flex;border:1px solid #e8ecf0;border-radius:8px;overflow:hidden;background:#fff;margin-bottom:12px}
+.stat{flex:1;padding:12px 14px;border-right:1px solid #f0f2f5;cursor:pointer;transition:background .1s}
+.stat:last-child{border-right:none}.stat:hover{background:#fafbfc}
+.stat-l{font-size:10px;color:#86909c;margin-bottom:3px}
+.stat-v{font-size:22px;font-weight:700;line-height:1.2}
+.stat-s{font-size:10px;color:#86909c;margin-top:3px}
+.stat-s.blue{color:#2a9df4;cursor:pointer}.stat-s.orange{color:#ff7d00}.stat-s.red{color:#f53f3f}
+
+.fr{display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fri{height:30px;border:1px solid #e8ecf0;border-radius:4px;padding:0 8px;font-size:12px;font-family:inherit;outline:none;width:140px}
+.fri:focus{border-color:#2a9df4}.fri::placeholder{color:#c0c4cc}
+.frs{height:30px;border:1px solid #e8ecf0;border-radius:4px;padding:0 24px 0 8px;font-size:12px;font-family:inherit;outline:none;color:#4e5969;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2386909C' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 8px center;cursor:pointer}
+.frb{height:30px;padding:0 12px;border-radius:4px;border:1px solid #e8ecf0;background:#fff;font-size:12px;color:#4e5969;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .12s}
+.frb:hover{border-color:#2a9df4;color:#2a9df4}
+.frb.primary{background:#2a9df4;color:#fff;border-color:#2a9df4;border-radius:15px}
+.frb.primary:hover{background:#1a8de0}
+
+.tbl{width:100%;background:#fff;border:1px solid #e8ecf0;border-radius:8px;overflow:hidden}
+.th-r{display:grid;grid-template-columns:36px 1.4fr 1fr .7fr 1.2fr 1fr;align-items:center;padding:0 14px;height:40px;background:#fafbfc;border-bottom:1px solid #e8ecf0;font-size:12px;color:#86909c;font-weight:500}
+.tr{display:grid;grid-template-columns:36px 1.4fr 1fr .7fr 1.2fr 1fr;align-items:center;padding:0 14px;min-height:60px;border-bottom:1px solid #f5f6fa;transition:background .1s}
+.tr:last-child{border-bottom:none}.tr:hover{background:#fafcff}
+.tcb{display:flex;align-items:center;justify-content:center}
+.tcb input{width:15px;height:15px;accent-color:#2a9df4;cursor:pointer}
+.cn{font-size:13px;font-weight:500}.ci{font-size:11px;color:#86909c;margin-top:1px}
+.cp{font-size:13px;font-weight:500}.cl{font-size:11px;color:#86909c;margin-top:1px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:500}
+.tag .dot{width:6px;height:6px;border-radius:50%}
+.tg{background:#e8ffea;color:#00b42a}.tg .dot{background:#00b42a}
+.tb2{background:#e8f7ff;color:#2a9df4}.tb2 .dot{background:#2a9df4}
+.tr2{background:#ffece8;color:#f53f3f}.tr2 .dot{background:#f53f3f}
+.to{background:#fff7e8;color:#ff7d00}.to .dot{background:#ff7d00}
+.tgr{background:#f5f5f5;color:#86909c}.tgr .dot{background:#86909c}
+.stars{display:inline-flex;gap:1px;font-size:13px}.stars .s{color:#e5e6eb}.stars .s.on{color:#f7ba1e}
+.ai-p{font-size:13px;font-weight:600;margin-left:4px}
+.ai-e{font-size:10px;color:#f53f3f;margin-top:2px}
+.sv{font-size:20px;font-weight:700}.su{font-size:11px;font-weight:400;color:#86909c}
+.sn{font-size:11px;margin-top:1px}.sn.strong{color:#00b42a}.sn.good{color:#2a9df4}
+.ce{color:#c0c4cc}
+.acts{display:flex;gap:10px}
+.al{font-size:12px;color:#2a9df4;cursor:pointer;white-space:nowrap}.al:hover{text-decoration:underline}
+.tc{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:3px;font-size:11px;background:#e8f4fd;color:#2a9df4;margin:2px}
+.tc .rm{cursor:pointer;font-size:13px;color:#86909c;margin-left:2px}.tc .rm:hover{color:#f53f3f}
+/* AI评估标记 */
+.ai-badge{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;background:#e8f4fd;color:#2a9df4;border:1px solid #c8e0fa;margin-top:3px}
+/* 维度类型标记 */
+.dim-badge{font-size:9px;padding:1px 4px;border-radius:2px;font-weight:400;margin-left:4px}
+.dim-badge.match{background:#e8f4fd;color:#2a9df4}.dim-badge.ability{background:#e8ffea;color:#00b42a}
+/* 简历预览 */
+.resume-box{background:#f8fafc;border:1px solid #e8ecf0;border-radius:8px;padding:16px;margin-top:8px;display:none}
+.resume-box.show{display:block}
+.resume-box h4{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.resume-sec{margin-bottom:8px}.resume-sec-t{font-size:11px;font-weight:600;color:#1d2129;margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid #f0f2f5}.resume-sec-c{font-size:12px;color:#4e5969;line-height:1.7}
+.resume-toggle{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid #e8ecf0;background:#fff;color:#4e5969;display:flex;align-items:center;gap:4px;transition:all .12s}
+.resume-toggle:hover{border-color:#2a9df4;color:#2a9df4}
+
+/* Modal */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:1000;justify-content:center;align-items:center;backdrop-filter:blur(2px)}
+.mbg.show{display:flex}
+.modal{background:#fff;border-radius:12px;min-width:520px;max-width:680px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.18);animation:mIn .25s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+.mh{padding:20px 24px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:2;border-radius:12px 12px 0 0}
+.mh h3{font-size:16px;font-weight:600}
+.mh-close{width:28px;height:28px;border-radius:6px;border:none;background:#f5f5f5;cursor:pointer;font-size:16px;color:#86909c;display:flex;align-items:center;justify-content:center}
+.mh-close:hover{background:#e8ecf0}
+.mb{padding:16px 24px}
+.mf{padding:12px 24px 20px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:10px;position:sticky;bottom:0;background:#fff;border-radius:0 0 12px 12px}
+.m-btn{padding:8px 22px;border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+.m-s{border:1px solid #e5e6eb;background:#fff;color:#4e5969}.m-s:hover{border-color:#2a9df4;color:#2a9df4}
+.m-p{border:none;background:#2a9df4;color:#fff}.m-p:hover{background:#1a8de0}
+
+.mr{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin-bottom:10px}
+.ml{color:#86909c;width:90px;flex-shrink:0;padding-top:2px}
+.mv{color:#1d2129;font-weight:500;flex:1}
+
+/* Report sections */
+.rp-sec{margin-top:16px;padding-top:14px;border-top:1px solid #f5f5f5}
+.rp-sec h4{font-size:13px;font-weight:600;color:#1d2129;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.rp-sec h4 .icon{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.rp-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rp-bar-l{font-size:12px;color:#4e5969;width:100px}
+.rp-bar-t{flex:1;height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden}
+.rp-bar-f{height:100%;border-radius:4px;transition:width .6s ease}
+.rp-bar-v{font-size:12px;font-weight:600;color:#1d2129;width:44px;text-align:right}
+
+.summary-box{background:#f7f9fc;border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.8;color:#4e5969;border-left:3px solid #2a9df4;margin-bottom:6px}
+.advice-box{background:#fffcf0;border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.8;color:#4e5969;border-left:3px solid #f7ba1e}
+.advice-item{margin-bottom:6px;display:flex;align-items:flex-start;gap:6px}
+.advice-icon{flex-shrink:0;margin-top:3px}
+.highlight-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:500;margin:0 2px}
+.ht-green{background:#e8ffea;color:#00b42a}
+.ht-orange{background:#fff7e8;color:#ff7d00}
+.ht-red{background:#ffece8;color:#f53f3f}
+.ht-blue{background:#e8f4fd;color:#2a9df4}
+
+
+
+.eval-prog{width:100%;height:4px;background:#e8ecf0;border-radius:2px;overflow:hidden;margin-top:8px}
+.eval-prog-bar{height:100%;background:linear-gradient(90deg,#2a9df4,#6bc5f8);border-radius:2px;animation:epb 2s ease forwards}
+@keyframes epb{from{width:0}to{width:100%}}
+
+/* Export modal */
+.exp-formats{display:flex;gap:12px;margin-bottom:18px}
+.exp-fmt{flex:1;padding:16px 12px;border:2px solid #e8ecf0;border-radius:10px;text-align:center;cursor:pointer;transition:all .15s;background:#fff}
+.exp-fmt:hover{border-color:#b8d8f8}
+.exp-fmt.active{border-color:#2a9df4;background:#f5faff}
+.exp-fmt-icon{font-size:32px;margin-bottom:8px;display:block}
+.exp-fmt-name{font-size:14px;font-weight:600;color:#1d2129;margin-bottom:4px}
+.exp-fmt-desc{font-size:11px;color:#86909c}
+.exp-label{font-size:13px;font-weight:500;color:#1d2129;margin-bottom:8px}
+.exp-radios{display:flex;gap:20px;margin-bottom:18px}
+.exp-radio{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#4e5969}
+.exp-radio input{accent-color:#2a9df4;width:16px;height:16px;cursor:pointer}
+.exp-path-row{display:flex;gap:8px;margin-bottom:18px}
+.exp-path-input{flex:1;height:38px;border:1px solid #e8ecf0;border-radius:6px;padding:0 12px;font-size:13px;font-family:inherit;outline:none;color:#4e5969;background:#fafbfc}
+.exp-path-input:focus{border-color:#2a9df4}
+.exp-path-btn{height:38px;padding:0 16px;border-radius:6px;border:1px solid #e8ecf0;background:#fff;font-size:13px;color:#4e5969;cursor:pointer;font-family:inherit;white-space:nowrap}
+.exp-path-btn:hover{border-color:#2a9df4;color:#2a9df4}
+.exp-filename{width:100%;height:38px;border:1px solid #e8ecf0;border-radius:6px;padding:0 12px;font-size:13px;font-family:inherit;outline:none;color:#1d2129;margin-bottom:14px}
+.exp-filename:focus{border-color:#2a9df4}
+.exp-check{display:flex;align-items:center;gap:8px;margin-bottom:4px;cursor:pointer;font-size:13px;color:#4e5969}
+.exp-check input{accent-color:#2a9df4;width:17px;height:17px;cursor:pointer}
+
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-70px);background:#1d2129;color:#fff;padding:10px 24px;border-radius:8px;font-size:13px;z-index:9999;transition:transform .3s cubic-bezier(.22,1,.36,1);pointer-events:none;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="sidebar-logo">A</div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+<div class="si active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+<div class="sidebar-spacer"></div>
+<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+</aside>
+<div class="main">
+<header class="topbar">
+<div style="cursor:pointer;color:#4e5969;padding:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+<div class="topbar-title">候选人管理</div>
+<div class="topbar-spacer"></div>
+<div class="topbar-search"><input placeholder="全局搜索，请输入关键字"/><div class="ts-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div></div>
+<button class="tb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 添加职位/简历</button>
+<button class="th">▶ 帮助中心</button>
+<div class="ti"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
+<div class="ti"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+<div class="ta">😊</div>
+</header>
+<div class="bc"><span class="bc-tag">候选人管理</span><span class="bc-clr">🔄 清空</span></div>
+<div class="content">
+<div class="lp">
+<button class="lp-btn"><div class="lp-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div><span>招聘中的职位</span><span class="lp-arrow">▾</span></button>
+<div class="lp-row"><input class="lp-input" placeholder="手机号或姓名搜索以"/><div class="lp-sb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div></div>
+<div class="lp-row"><input class="lp-input" placeholder="搜索职位"/><div class="lp-fb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div></div>
+<button class="lp-btn"><div class="lp-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div><span>候选人信息筛选</span></button>
+<div class="lp-st">全部职位</div>
+</div>
+<div class="right">
+<div class="pipeline" id="pipeline"></div>
+<div class="rs">
+<div class="sr"><button class="sb">状态变更时间 ⇅ ▾</button></div>
+<div class="ab" id="actionBar"></div>
+<div class="stats" id="statsCards"></div>
+<div class="fr" id="filterRow"></div>
+<div class="tbl"><div class="th-r"><div class="tcb"><input type="checkbox" id="checkAll"/></div><div>候选人</div><div>关联职位</div><div>评估状态</div><div>AI评估（星级）</div><div>操作</div></div><div id="tBody"></div></div>
+</div></div></div></div></div>
+
+<div class="toast" id="toast"></div>
+<div class="mbg" id="reportModal"><div class="modal" id="rptC" onclick="event.stopPropagation()"></div></div>
+<div class="mbg" id="gModal"><div class="modal" id="gC" onclick="event.stopPropagation()"></div></div>
+<div class="mbg" id="exportModal"><div class="modal" id="expC" onclick="event.stopPropagation()" style="min-width:500px;max-width:560px"></div></div>
+
+<script>
+const EVAL_DIMS=[
+  {name:"经验匹配",weight:25,type:"match"},{name:"技能匹配",weight:25,type:"match"},
+  {name:"学历专业",weight:10,type:"match"},{name:"职业轨迹",weight:10,type:"match"},
+  {name:"教育水平",weight:10,type:"ability"},{name:"技能证书",weight:10,type:"ability"},
+  {name:"职业稳定性",weight:10,type:"ability"}
+];
+const DIM_KEYS=["expMatch","skillMatch","eduMatch","careerMatch","eduLevel","skillCert","stability"];
+const STARS_MAP=[{s:5,min:90,max:100,l:"极度匹配"},{s:4,min:75,max:89,l:"高度匹配"},{s:3,min:60,max:74,l:"基本匹配"},{s:2,min:40,max:59,l:"部分匹配"},{s:1,min:0,max:39,l:"不匹配"}];
+function s2star(sc){for(const r of STARS_MAP)if(sc>=r.min)return r.s;return 1}
+function starLbl(s){const r=STARS_MAP.find(x=>x.s===s);return r?r.l:''}
+
+const D=[
+{id:1,name:"李华",info:"5年·互联网产品·北大",pos:"高级产品经理",loc:"北京/C端增长",status:"evaluated",totalScore:92,
+ detail:{expMatch:23,skillMatch:24,eduMatch:9,careerMatch:8,eduLevel:9,skillCert:10,stability:9},
+ resume:{edu:"北京大学 · 计算机科学与技术 · 本科（2015-2019）",work:"字节跳动 高级产品经理（2021-至今）\n负责 C 端增长策略，主导用户增长系统从 0 到 1 搭建，DAU 提升 40%。\n\n美团 产品经理（2019-2021）\n负责到店业务线产品迭代，完成商户端改版项目。",skill:"用户增长、数据分析、A/B测试、SQL、产品方法论、Axure、Figma",cert:"PMP 项目管理认证"},
+ summary:"李华拥有 5 年互联网产品经验，曾在头部大厂主导 C 端增长策略，具备从 0 到 1 的产品全流程经验。北京大学本科学历，技术理解能力和数据驱动意识突出，整体与当前岗位高度匹配。",
+ advice:[{type:"green",icon:"✅",text:"强烈推荐进入面试环节。建议重点考察其在 C 端增长场景中的具体打法和数据复盘能力。"},{type:"blue",icon:"💡",text:"面试中可深入了解其对 B 端场景的适应力，评估跨业务线迁移潜力。"}]},
+{id:2,name:"王璐",info:"4年·B端产品·复旦",pos:"高级产品经理",loc:"上海/商业化",
+ status:"evaluated",totalScore:81,
+ detail:{expMatch:20,skillMatch:22,eduMatch:8,careerMatch:7,eduLevel:8,skillCert:8,stability:8},
+ resume:{edu:"复旦大学 · 工商管理 · 硕士（2016-2019）",work:"阿里巴巴 B端产品经理（2021-至今）\n负责商业化产品线，设计广告投放系统，季度收入增长 25%。\n\n小红书 产品助理（2019-2021）\n参与社区商业化产品设计。",skill:"B端产品设计、商业化、数据分析、用户研究、Figma",cert:"无"},
+ summary:"王璐拥有 4 年 B 端产品经验，复旦大学硕士毕业，在商业化产品领域有深厚积累。近两年稳定在同一公司，职业发展路径清晰。",
+ advice:[{type:"green",icon:"✅",text:"推荐进入面试。其 B 端商业化经验与岗位需求契合度较高。"},{type:"orange",icon:"⚠️",text:"注意其 C 端经验相对薄弱，面试中需评估其能否快速适应 C 端增长导向。"}]},
+{id:3,name:"陈强",info:"3年·产品助理·普通一本",pos:"高级产品经理",loc:"深圳/增长",
+ status:"evaluating",totalScore:null,detail:null,resume:null,summary:null,advice:null},
+{id:4,name:"刘洋",info:"简历格式异常",pos:"高级产品经理",loc:"北京/增长",
+ status:"error",totalScore:28,error:"简历解析失败",
+ detail:{expMatch:8,skillMatch:7,eduMatch:4,careerMatch:3,eduLevel:3,skillCert:2,stability:1},
+ resume:null,
+ summary:"由于简历格式异常，AI 仅完成部分解析。从已提取信息来看，该候选人的工作经验与岗位要求存在较大偏差。",
+ advice:[{type:"orange",icon:"⚠️",text:"建议联系候选人提交标准格式简历，重新进行完整评估。"},{type:"red",icon:"❌",text:"当前信息不足以做出准确判断，暂不建议推进面试。"}]},
+{id:5,name:"张婷",info:"待处理",pos:"高级产品经理",loc:"广州/产品",
+ status:"pending",totalScore:null,detail:null,resume:null,summary:null,advice:null}
+];
+
+const SM={evaluated:{l:"已评估",c:"tg"},evaluating:{l:"评估中",c:"tb2"},error:{l:"评估异常",c:"tr2"},pending:{l:"待评估",c:"tgr"}};
+const PL=["简历","简历筛选","AI面试","人工评估","用人部门筛选","安排面试","录用","背景调查","待入职","已入职","黑名单","淘汰"];
+let as=1,fStar="all",fStatus="all",fSort="score_desc",sText="";
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+function renderPipeline(){document.getElementById('pipeline').innerHTML=PL.map((p,i)=>`<div class="pt ${i===as?'active':''}" onclick="as=${i};renderPipeline();toast('切换到: ${p}')"><span class="pt-n">0</span><span class="pt-l">${p}</span></div>${i<PL.length-1?'<div class="pd"></div>':''}`).join('')+`<div class="pa" onclick="this.parentElement.scrollLeft+=100"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>`}
+
+function renderAB(){const bs=["全选","AI简历评估","导出报告","发送通知 ▾","淘汰","放入人才库","变更阶段 ▾","删除候选人"];document.getElementById('actionBar').innerHTML=bs.map((b,i)=>`<button class="ab-b ${i===1?'active':''}" onclick="handleAct('${b}',this)">${b}</button>`).join('')}
+
+function renderStats(){const ev=D.filter(d=>d.status==='evaluated').length,ei=D.filter(d=>d.status==='evaluating').length,pe=D.filter(d=>d.status==='pending').length,er=D.filter(d=>d.status==='error').length;const sc=D.filter(d=>d.totalScore).map(d=>d.totalScore),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;const hi=D.filter(d=>d.totalScore&&s2star(d.totalScore)>=4).length;
+document.getElementById('statsCards').innerHTML=`<div class="stat"><div class="stat-l">本批次总简历</div><div class="stat-v">45</div><div class="stat-s blue">本次上传 8 份</div></div><div class="stat"><div class="stat-l">已评估</div><div class="stat-v">38</div><div class="stat-s">4-5 星占比 68%</div></div><div class="stat"><div class="stat-l">评估中</div><div class="stat-v">${ei+3}</div><div class="stat-s">平均耗时约 30s</div></div><div class="stat"><div class="stat-l">待评估</div><div class="stat-v">${pe+1}</div><div class="stat-s orange">等待队列</div></div><div class="stat"><div class="stat-l">评估异常</div><div class="stat-v">${er}</div><div class="stat-s red">需重新上传</div></div><div class="stat"><div class="stat-l">平均评分</div><div class="stat-v">${avg||79}</div><div class="stat-s">分</div></div>`}
+
+function renderFR(){document.getElementById('filterRow').innerHTML=`<input class="fri" placeholder="姓名 / 手机号搜索" oninput="sText=this.value;renderT()"/><select class="frs" onchange="fStar=this.value;renderT()"><option value="all">全部星级</option><option value="5">5星</option><option value="4">4星</option><option value="3">3星</option><option value="2">2星</option><option value="1">1星</option></select><select class="frs" onchange="fStatus=this.value;renderT()"><option value="all">全部状态</option><option value="evaluated">已评估</option><option value="evaluating">评估中</option><option value="pending">待评估</option><option value="error">评估异常</option></select><select class="frs" onchange="fSort=this.value;renderT()"><option value="score_desc">评分 高→低</option><option value="score_asc">评分 低→高</option></select><button class="frb" onclick="resetF()">重置</button>`}
+
+function stH(n){let s='';for(let i=0;i<5;i++)s+=`<span class="s ${i<n?'on':''}">★</span>`;return s}
+function getF(){let l=[...D];if(sText)l=l.filter(d=>d.name.includes(sText));if(fStar!=='all'){const fs=+fStar;l=l.filter(d=>d.totalScore!==null&&s2star(d.totalScore)===fs)}if(fStatus!=='all')l=l.filter(d=>d.status===fStatus);l.sort((a,b)=>{const sa=a.totalScore||0,sb=b.totalScore||0;return fSort==='score_asc'?sa-sb:sb-sa});return l}
+
+function renderT(){const l=getF();document.getElementById('tBody').innerHTML=l.map(c=>{const st=SM[c.status];const stars=c.totalScore!==null?s2star(c.totalScore):0;
+const aiBadge=c.status==='evaluated'?`<div><span class="ai-badge">🤖 AI已评估</span></div>`:'';
+return`<div class="tr"><div class="tcb"><input type="checkbox" class="rc" data-id="${c.id}"/></div><div><div class="cn">${c.name}</div><div class="ci">${c.info}</div>${aiBadge}</div><div><div class="cp">${c.pos}</div><div class="cl">${c.loc}</div></div><div><span class="tag ${st.c}"><span class="dot"></span>${st.l}</span></div><div>${c.totalScore!==null?`<div style="display:flex;align-items:center"><div class="stars">${stH(stars)}</div><span class="ai-score">${c.totalScore}分</span></div><div style="font-size:10px;color:#86909c;margin-top:1px">${starLbl(stars)}</div>${c.error?`<div class="ai-e">${c.error}</div>`:''}`:`<span class="ce">—</span>`}</div><div class="acts"><span class="al" onclick="showRpt(${c.id})">查看报告</span><span class="al" onclick="reEval(${c.id})">重新评估</span></div></div>`}).join('')}
+
+
+document.getElementById('checkAll').addEventListener('change',function(){document.querySelectorAll('.rc').forEach(cb=>cb.checked=this.checked)});
+function selAll(){document.getElementById('checkAll').checked=true;document.querySelectorAll('.rc').forEach(cb=>cb.checked=true);toast('已全选所有候选人')}
+function getSel(){return D.filter(d=>[...document.querySelectorAll('.rc:checked')].map(cb=>+cb.dataset.id).includes(d.id))}
+
+// ===== REPORT MODAL =====
+function barColor(v,max){const pct=max>0?v/max*100:0;return pct>=80?'#00b42a':pct>=60?'#2a9df4':pct>=40?'#ff7d00':'#f53f3f'}
+
+function showRpt(id){
+  const c=D.find(d=>d.id===id);if(!c)return;const st=SM[c.status];
+  const stars=c.totalScore!==null?s2star(c.totalScore):0;
+  let html=`<div class="mh"><h3>${c.name} · AI评估报告</h3><button class="mh-close" onclick="closeM('reportModal')">✕</button></div><div class="mb">`;
+  html+=`<div class="mr"><span class="ml">候选人</span><span class="mv">${c.name}</span></div>`;
+  html+=`<div class="mr"><span class="ml">背景</span><span class="mv">${c.info}</span></div>`;
+  html+=`<div class="mr"><span class="ml">关联职位</span><span class="mv">${c.pos} · ${c.loc}</span></div>`;
+  html+=`<div class="mr"><span class="ml">评估状态</span><span class="tag ${st.c}"><span class="dot"></span>${st.l}</span></div>`;
+  if(c.totalScore!==null){
+    html+=`<div class="mr"><span class="ml">综合评分</span><span style="font-size:24px;font-weight:700">${c.totalScore}<small style="font-size:12px;color:#86909c"> 分</small></span></div>`;
+    html+=`<div class="mr"><span class="ml">星级评定</span><div class="stars" style="font-size:18px">${stH(stars)}</div><span style="font-size:13px;color:#86909c;margin-left:8px">${starLbl(stars)}</span></div>`;
+  }
+  if(c.error) html+=`<div class="mr"><span class="ml">异常原因</span><span class="tag tr2">${c.error}</span></div>`;
+
+  // 维度评分明细 - 7维度，与评估规则页统一
+  if(c.detail){
+    html+=`<div class="rp-sec"><h4><span class="icon" style="background:#e8f4fd;color:#2a9df4">📊</span>维度评分明细</h4>`;
+    EVAL_DIMS.forEach((dim,i)=>{
+      const val=c.detail[DIM_KEYS[i]]||0;
+      const pct=dim.weight>0?Math.round(val/dim.weight*100):0;
+      const typeLbl=dim.type==='match'?'岗位相关':'通用素质';
+      const typeCls=dim.type==='match'?'match':'ability';
+      html+=`<div class="rp-bar"><span class="rp-bar-l">${dim.name}<span class="dim-badge ${typeCls}">${typeLbl}</span></span><div class="rp-bar-t"><div class="rp-bar-f" style="width:${pct}%;background:${barColor(val,dim.weight)}"></div></div><span class="rp-bar-v">${val}/${dim.weight}</span></div>`;
+    });
+    html+=`</div>`;
+  }
+
+  // 综合总结
+  if(c.summary) html+=`<div class="rp-sec"><h4><span class="icon" style="background:#e8f4fd;color:#2a9df4">📝</span>候选人综合总结</h4><div class="summary-box">${c.summary}</div></div>`;
+
+  // 建议
+  if(c.advice&&c.advice.length){
+    html+=`<div class="rp-sec"><h4><span class="icon" style="background:#fffcf0;color:#f7ba1e">💬</span>给评估人员的建议</h4><div class="advice-box">`;
+    c.advice.forEach(a=>{html+=`<div class="advice-item"><span style="flex-shrink:0">${a.icon}</span><span>${a.text}</span></div>`});
+    html+=`</div></div>`;
+  }
+
+  // 查看原简历（可展开/收起）
+  if(c.resume){
+    html+=`<div class="rp-sec"><h4><span class="icon" style="background:#f0f0f0;color:#86909c">📄</span>原始简历</h4>`;
+    html+=`<button class="resume-toggle" onclick="document.getElementById('resumeBox${c.id}').classList.toggle('show');this.textContent=this.textContent.includes('展开')?'📄 收起原简历':'📄 展开查看原简历'">📄 展开查看原简历</button>`;
+    html+=`<div class="resume-box" id="resumeBox${c.id}">`;
+    if(c.resume.edu) html+=`<div class="resume-sec"><div class="resume-sec-t">🎓 教育背景</div><div class="resume-sec-c">${c.resume.edu}</div></div>`;
+    if(c.resume.work) html+=`<div class="resume-sec"><div class="resume-sec-t">💼 工作经历</div><div class="resume-sec-c">${c.resume.work.replace(/\n/g,'<br/>')}</div></div>`;
+    if(c.resume.skill) html+=`<div class="resume-sec"><div class="resume-sec-t">🛠 技能</div><div class="resume-sec-c">${c.resume.skill}</div></div>`;
+    if(c.resume.cert) html+=`<div class="resume-sec"><div class="resume-sec-t">📜 证书</div><div class="resume-sec-c">${c.resume.cert}</div></div>`;
+    html+=`</div></div>`;
+  } else if(c.status==='evaluated'||c.status==='error'){
+    html+=`<div class="rp-sec"><h4><span class="icon" style="background:#f0f0f0;color:#86909c">📄</span>原始简历</h4><div style="font-size:12px;color:#c0c4cc;padding:8px 0">简历原文不可用</div></div>`;
+  }
+
+  if(c.status==='evaluating') html+=`<div style="padding:8px 0"><span style="font-size:12px;color:#86909c">评估中，请稍候...</span><div class="eval-prog"><div class="eval-prog-bar"></div></div></div>`;
+
+  html+=`</div><div class="mf"><button class="m-btn m-s" onclick="closeM('reportModal')">关闭</button><button class="m-btn m-p" onclick="exportSingle(${c.id})">导出报告</button><button class="m-btn m-p" onclick="reEval(${c.id});closeM('reportModal')">重新评估</button></div>`;
+  document.getElementById('rptC').innerHTML=html;
+  openM('reportModal');
+}
+
+function reEval(id){const c=D.find(d=>d.id===id);if(!c)return;c.status='evaluating';renderT();renderStats();toast('正在重新评估 '+c.name+' ...');
+setTimeout(()=>{c.status='evaluated';c.error=null;
+const d={};let total=0;
+EVAL_DIMS.forEach((dim,i)=>{const v=Math.min(dim.weight,Math.floor(Math.random()*(dim.weight*0.4))+Math.floor(dim.weight*0.6));d[DIM_KEYS[i]]=v;total+=v});
+c.detail=d;c.totalScore=Math.min(100,total);const stars=s2star(c.totalScore);
+if(!c.resume)c.resume={edu:"信息待补充",work:"信息待补充",skill:"信息待补充",cert:"无"};
+c.summary=`${c.name} 经过重新评估，综合评分 ${c.totalScore} 分（${starLbl(stars)}）。${stars>=4?'与当前岗位高度匹配。':'与当前岗位存在一定差距。'}`;
+c.advice=[{type:stars>=4?"green":"orange",icon:stars>=4?"✅":"⚠️",text:stars>=4?'推荐安排面试，候选人整体表现与岗位需求匹配度较高。':'匹配度一般，建议谨慎推进或放入人才库备选。'},{type:"blue",icon:"💡",text:"面试中建议重点考察实际项目经验和团队协作能力。"}];
+renderT();renderStats();toast(c.name+' 评估完成')},2500)}
+
+function evalNew(){const p=D.filter(d=>d.status==='pending'||d.status==='error');if(!p.length){toast('没有待评估的简历');return}p.forEach(c=>c.status='evaluating');renderT();renderStats();toast('正在评估 '+p.length+' 份简历...');
+setTimeout(()=>{p.forEach(c=>{c.status='evaluated';c.error=null;
+const d={};let total=0;
+EVAL_DIMS.forEach((dim,i)=>{const v=Math.min(dim.weight,Math.floor(Math.random()*(dim.weight*0.4))+Math.floor(dim.weight*0.6));d[DIM_KEYS[i]]=v;total+=v});
+c.detail=d;c.totalScore=Math.min(100,total);const stars=s2star(c.totalScore);
+if(!c.resume)c.resume={edu:"信息待补充",work:"信息待补充",skill:"信息待补充",cert:"无"};
+c.summary=`${c.name} 经评估，综合评分 ${c.totalScore} 分（${starLbl(stars)}）。${stars>=4?'整体素质较好，具备面试条件。':'建议进一步沟通了解实际能力。'}`;
+c.advice=[{type:stars>=4?"green":"orange",icon:stars>=4?"✅":"⚠️",text:stars>=4?'推荐安排面试。':'匹配度一般，建议谨慎推进。'},{type:"blue",icon:"💡",text:"面试中建议重点考察实际项目经验。"}]});
+renderT();renderStats();toast('评估完成，'+p.length+' 份简历已更新')},3000)}
+
+// Export
+function exportCSV(){openExportModal('batch')}
+
+function exportSingle(id){openExportModal('single',id)}
+
+// ===== EXPORT MODAL =====
+let _expMode='batch',_expSingleId=null,_expFmt='xlsx',_expScope='filtered',_expDetail=true;
+function openExportModal(mode,singleId){
+  _expMode=mode;_expSingleId=singleId||null;_expFmt='xlsx';_expScope=mode==='single'?'selected':'filtered';_expDetail=true;
+  const today=new Date();const ds=today.getFullYear()+String(today.getMonth()+1).padStart(2,'0')+String(today.getDate()).padStart(2,'0');
+  const defName=mode==='single'&&singleId?
+    `${D.find(d=>d.id===singleId).name}_AI评估报告_${ds}`:
+    `AI简历评估报告_高级产品经理_${ds}`;
+  document.getElementById('expC').innerHTML=`
+    <div class="mh"><h3>导出评估报告</h3><button class="mh-close" onclick="closeM('exportModal')">✕</button></div>
+    <div class="mb">
+      <div class="exp-label">导出格式</div>
+      <div class="exp-formats">
+        <div class="exp-fmt active" onclick="pickFmt(this,'xlsx')">
+          <span class="exp-fmt-icon">📊</span>
+          <div class="exp-fmt-name">Excel (.xlsx)</div>
+          <div class="exp-fmt-desc">数据表格，可二次处理</div>
+        </div>
+        <div class="exp-fmt" onclick="pickFmt(this,'pdf')">
+          <span class="exp-fmt-icon">📄</span>
+          <div class="exp-fmt-name">PDF</div>
+          <div class="exp-fmt-desc">格式固定，适合存档</div>
+        </div>
+        <div class="exp-fmt" onclick="pickFmt(this,'csv')">
+          <span class="exp-fmt-icon">📋</span>
+          <div class="exp-fmt-name">CSV</div>
+          <div class="exp-fmt-desc">通用格式，轻量导出</div>
+        </div>
+      </div>
+      <div class="exp-label">导出范围</div>
+      <div class="exp-radios">
+        <label class="exp-radio"><input type="radio" name="expScope" value="filtered" ${_expScope==='filtered'?'checked':''} onchange="_expScope=this.value"/>当前筛选结果</label>
+        <label class="exp-radio"><input type="radio" name="expScope" value="all" ${_expScope==='all'?'checked':''} onchange="_expScope=this.value"/>全部候选人</label>
+        <label class="exp-radio"><input type="radio" name="expScope" value="selected" ${_expScope==='selected'?'checked':''} onchange="_expScope=this.value"/>已选中候选人</label>
+      </div>
+      <div class="exp-label">导出路径</div>
+      <div class="exp-path-row">
+        <input class="exp-path-input" id="expPath" value="C:\\Users\\HR\\Downloads\\评估报告\\" readonly/>
+        <button class="exp-path-btn" onclick="toast('浏览器环境下将直接下载到默认下载目录')">浏览</button>
+      </div>
+      <div class="exp-label">文件名</div>
+      <input class="exp-filename" id="expFilename" value="${defName}"/>
+      <label class="exp-check"><input type="checkbox" checked onchange="_expDetail=this.checked"/>包含详细评估报告（各维度分析）</label>
+    </div>
+    <div class="mf">
+      <button class="m-btn m-s" onclick="closeM('exportModal')">取消</button>
+      <button class="m-btn m-p" onclick="doExport()">确认导出</button>
+    </div>`;
+  openM('exportModal');
+}
+function pickFmt(el,fmt){_expFmt=fmt;document.querySelectorAll('.exp-fmt').forEach(e=>e.classList.remove('active'));el.classList.add('active')}
+
+function doExport(){
+  const fname=document.getElementById('expFilename').value.trim()||'评估报告';
+  let list=[];
+  if(_expMode==='single'&&_expSingleId) list=[D.find(d=>d.id===_expSingleId)].filter(Boolean);
+  else if(_expScope==='filtered') list=getF();
+  else if(_expScope==='all') list=[...D];
+  else list=getSel();
+  if(!list.length){toast('没有可导出的数据');return}
+
+  if(_expFmt==='csv'){
+    let csv='\uFEFF候选人,背景,关联职位,地点,评估状态,星级,综合评分,总结\n';
+    list.forEach(c=>{const stars=c.totalScore!==null?s2star(c.totalScore):0;csv+=`"${c.name}","${c.info}","${c.pos}","${c.loc}","${SM[c.status].l}","${stars}星","${c.totalScore!==null?c.totalScore+'分':'-'}","${(c.summary||'-').replace(/"/g,'""')}"\n`});
+    dlF(fname+'.csv',csv,'text/csv;charset=utf-8');
+  } else if(_expFmt==='xlsx'){
+    let tsv='\uFEFF候选人\t背景\t关联职位\t地点\t评估状态\t星级\t综合评分';
+    if(_expDetail) EVAL_DIMS.forEach(d=>{tsv+='\t'+d.name+'('+d.weight+'%)'});
+    tsv+='\t综合总结\t评估建议\n';
+    list.forEach(c=>{
+      const stars=c.totalScore!==null?s2star(c.totalScore):0;
+      tsv+=`${c.name}\t${c.info}\t${c.pos}\t${c.loc}\t${SM[c.status].l}\t${stars}星\t${c.totalScore!==null?c.totalScore+'分':'-'}`;
+      if(_expDetail) DIM_KEYS.forEach(k=>{tsv+='\t'+(c.detail?c.detail[k]:'-')});
+      tsv+=`\t${(c.summary||'-').replace(/\t/g,' ')}\t${c.advice?c.advice.map(a=>a.text).join('; '):'-'}\n`;
+    });
+    dlF(fname+'.xls',tsv,'application/vnd.ms-excel;charset=utf-8');
+  } else {
+    let t='';
+    list.forEach((c,i)=>{
+      const st=SM[c.status];const stars=c.totalScore!==null?s2star(c.totalScore):0;
+      t+=`${'═'.repeat(60)}\nAI评估报告 #${i+1} - ${c.name}\n${'═'.repeat(60)}\n\n`;
+      t+=`【基本信息】\n  候选人: ${c.name}\n  背景: ${c.info}\n  关联职位: ${c.pos} · ${c.loc}\n  评估状态: ${st.l}\n`;
+      if(c.totalScore!==null) t+=`  综合评分: ${c.totalScore}分\n  星级评定: ${'★'.repeat(stars)}${'☆'.repeat(5-stars)} ${starLbl(stars)}\n`;
+      if(_expDetail&&c.detail){t+=`\n【维度评分（与评估规则对应）】\n`;EVAL_DIMS.forEach((dim,idx)=>{t+=`  ${dim.name}(${dim.type==='match'?'岗位相关':'通用素质'},权重${dim.weight}%): ${c.detail[DIM_KEYS[idx]]}/${dim.weight}\n`})}
+      if(_expDetail&&c.summary) t+=`\n【候选人综合总结】\n  ${c.summary}\n`;
+      if(_expDetail&&c.advice&&c.advice.length){t+=`\n【给评估人员的建议】\n`;c.advice.forEach(a=>{t+=`  ${a.icon} ${a.text}\n`})}
+      t+='\n\n';
+    });
+    t+=`生成时间: ${new Date().toLocaleString('zh-CN')}\n`;
+    dlF(fname+'.txt',t,'text/plain;charset=utf-8');
+  }
+  closeM('exportModal');
+  toast(`已导出 ${list.length} 份报告（${_expFmt.toUpperCase()} 格式）`);
+}
+
+function dlF(fn,ct,tp){const b=new Blob([ct],{type:tp}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u)}
+
+function handleAct(a,el){document.querySelectorAll('.ab-b').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+if(a==='全选'){selAll();return}if(a==='AI简历评估'){evalNew();return}if(a==='导出报告'){exportCSV();return}
+if(a==='淘汰'){const s=getSel();if(!s.length){toast('请先勾选候选人');return}openCM('确认淘汰','确定要淘汰选中的 '+s.length+' 位候选人吗？',()=>toast('已淘汰 '+s.length+' 位候选人'));return}
+if(a==='放入人才库'){const s=getSel();if(!s.length){toast('请先勾选候选人');return}toast('已将 '+s.length+' 人放入人才库');return}
+if(a.includes('发送通知')){toast('通知已发送');return}if(a.includes('变更阶段')){toast('阶段已变更');return}
+if(a==='删除候选人'){const s=getSel();if(!s.length){toast('请先勾选候选人');return}openCM('确认删除','确定要删除选中的 '+s.length+' 位候选人吗？此操作不可恢复。',()=>toast('已删除 '+s.length+' 位候选人'));return}}
+
+function openCM(title,msg,fn){document.getElementById('gC').innerHTML=`<div class="mh"><h3>${title}</h3><button class="mh-close" onclick="closeM('gModal')">✕</button></div><div class="mb"><div style="font-size:13px;color:#4e5969;line-height:1.6">${msg}</div></div><div class="mf"><button class="m-btn m-s" onclick="closeM('gModal')">取消</button><button class="m-btn m-p" style="background:#f53f3f" onclick="closeM('gModal');(${fn.toString()})()">确认</button></div>`;openM('gModal')}
+
+function resetF(){fStar='all';fStatus='all';fSort='score_desc';sText='';renderFR();renderT();toast('筛选条件已重置')}
+function openM(id){document.getElementById(id).classList.add('show')}
+function closeM(id){document.getElementById(id).classList.remove('show')}
+document.querySelectorAll('.mbg').forEach(el=>{el.addEventListener('click',function(){this.classList.remove('show')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.mbg.show').forEach(el=>el.classList.remove('show'))});
+
+renderPipeline();renderAB();renderStats();renderFR();renderT();
+</script>
+</body>
+</html>
